@@ -74,6 +74,13 @@ DECLINED_WAIT = 600                # a player who is not a friend and declined i
 MAX_OTHER_CHATS = 20               # chats with players who are not friends listed in "state"
 MAX_STATUS_PLAYERS = 5000
 GAMES = ("nhl17", "nhl20", "nhl24-icehouse", "nhl27")
+# Games whose server CrossCrease runs itself: their panels send every friends request through the server.
+# Any other game in GAMES has an outside server, whose key is limited (see OUTSIDE_ACT). A new game is
+# limited until it is added here.
+OWN_SERVERS = ("nhl17", "nhl20", "nhl27")
+# What an outside server may ask for a player with "act", and with which fields. Friends, chat and
+# settings go straight from the player's PC to this service, signed with that PC's secret.
+OUTSIDE_ACT = {"state": {"where"}, "challenge": {"peer", "mode"}}
 # Online Versus challenge modes per game (the panel offers these).
 MODES = {"nhl17": ("versus",), "nhl20": ("competitive", "casual", "unranked"), "nhl24-icehouse": ("versus",),
          "nhl27": ("competitive", "casual")}
@@ -1630,7 +1637,10 @@ class Service:
 
     def op_ticket(self, db, me, args, now):
         """A short-lived, single-use proof that this ID wants one game account linked: the panel
-        hands it to its game server, which may link only that account with it."""
+        hands it to its game server, which may link only that account with it.
+
+        The layout (id.game.account.expires.nonce.signature) is read by outside servers, which make their
+        account from the ID in it. Agree a change with them first (test_ticket_layout)."""
         expires = now + TICKET_TTL
         body = f"{me}.{args['game']}.{args['account']}.{expires}.{secrets.token_hex(8)}"
         mac = hmac.new(self.ticket_key.encode(), f"{TICKET_SIGNATURE}\n{body}".encode(), hashlib.sha256).hexdigest()
@@ -1679,6 +1689,8 @@ class Service:
         return identity
 
     def server_link(self, db, game, data, now):
+        if game not in OWN_SERVERS and data.get("friends"):
+            raise Refused(403, "This game server cannot add friends. Players send friend requests themselves.")
         identity = self._ticket_id(db, data.get("ticket"), game, self._account(data.get("account")), now)
         if not db.execute("SELECT 1 FROM ids WHERE id=?", (identity,)).fetchone():
             raise Refused(404, "Unknown CrossCrease ID.")
@@ -1768,15 +1780,29 @@ class Service:
 
         In-game panels talk to their own game server over the player's signed-in connection; the
         server passes the request on here. A server can act only for IDs linked to its own
-        accounts, and cannot get tickets (those link accounts and come from the launcher only)."""
+        accounts, and cannot get tickets (those link accounts and come from the launcher only).
+
+        An outside server (not in OWN_SERVERS) gets only what OUTSIDE_ACT lists, and its "state" says
+        only that the account is linked: never friends, messages, names in other games or settings."""
         account = self._account(data.get("account"))
         request = data.get("request")
         if not isinstance(request, dict) or not isinstance(request.get("op"), str):
             raise Invalid()
+        outside = game not in OWN_SERVERS
+        if outside:
+            allowed = OUTSIDE_ACT.get(request["op"])
+            if allowed is None and request["op"] in SHAPES:
+                raise Refused(403, "This game server cannot do that. Use CrossCreaseNet directly from the player's PC.")
+            if allowed is None or set(request) - allowed - {"op"}:
+                raise Invalid()
         row = db.execute("SELECT id FROM links WHERE game=? AND account=?", (game, account)).fetchone()
         if not row:
             # notLinked: the friends panel offers "Join CrossCreaseNet" (create an ID or sign in).
             raise Refused(404, "Join CrossCreaseNet to use friends.", extra={"notLinked": True, "account": account})
+        if outside and request["op"] == "state":
+            if "where" in request:
+                self._store_where(db, game, account, _where(request["where"]), now)
+            return {"linked": True}
         return self.player_op(db, row["id"], request, now, game=game, account=account)
 
     def server_challenges(self, db, game, data, now):

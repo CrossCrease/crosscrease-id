@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from crosscrease_id import service
 service.BCRYPT_COST = 4  # the lowest cost: tests hash many passwords
@@ -571,15 +572,18 @@ class Challenges(Harness):
         self.link(self.bob, "nhl24-icehouse", "242", "BobIce")
         self.server("nhl24-icehouse", {"op": "status", "players": [
             {"account": "241", "version": "1.00"}, {"account": "242", "version": "1.00"}]})
-        friend = self.act(self.ann, "nhl24-icehouse", {"op": "state"})["friends"][0]
+        # An outside server: friends and answers to invites come from the PC, not through the server.
+        self.assertEqual(self.act(self.ann, "nhl24-icehouse", {"op": "state"}), {"linked": True})
+        friend = self.player(self.ann, {"op": "state"})["friends"][0]
         self.assertEqual((friend["game"], friend["gameName"]), ("nhl24-icehouse", "BobIce"))
         # No match posts until the NHL 24 server can pair the players who answer them.
         self.assertNotIn("nhl24-icehouse", [g["game"] for g in self.player(self.ann, {"op": "state"})["lookGames"]])
         self.player(self.ann, {"op": "look", "game": "nhl24-icehouse"}, expect=400)
-        self.act(self.ann, "nhl24-icehouse", {"op": "look"}, expect=400)
+        self.act(self.ann, "nhl24-icehouse", {"op": "look"}, expect=403)
         self.act(self.ann, "nhl24-icehouse", {"op": "challenge", "peer": self.bob["id"], "mode": "casual"}, expect=400)
         challenge = self.act(self.ann, "nhl24-icehouse", {"op": "challenge", "peer": self.bob["id"], "mode": "versus"})["id"]
-        self.act(self.bob, "nhl24-icehouse", {"op": "challenge_respond", "id": challenge, "accept": True})
+        self.act(self.bob, "nhl24-icehouse", {"op": "challenge_respond", "id": challenge, "accept": True}, expect=403)
+        self.player(self.bob, {"op": "challenge_respond", "id": challenge, "accept": True})
         self.assertEqual(self.server("nhl24-icehouse", {"op": "challenges"})["challenges"],
                          [{"id": challenge, "sender": "241", "recipient": "242", "version": "1.00", "mode": "versus"}])
 
@@ -720,6 +724,102 @@ class Challenges(Harness):
         self.act(self.ann, "nhl17", invite)
         self.act(cid, "nhl17", {"op": "challenge_respond", "id": challenge, "accept": True})
         self.assertEqual(self.server("nhl17", {"op": "challenges"})["challenges"][0]["teams"], [["1", "3"], ["2"]])
+
+
+class OutsideServer(Harness):
+    """A game whose server CrossCrease does not run: its key links, reports and pairs, nothing more."""
+    GAME = "nhl99-outside"
+
+    def setUp(self):
+        for target, value in (("GAMES", service.GAMES + (self.GAME,)),
+                              ("MODES", {**service.MODES, self.GAME: ("versus",)})):
+            patch = mock.patch.object(service, target, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        super().setUp()
+        self.service.server_keys[self.GAME] = "outside-key"
+        self.ann, self.bob = self.register("Ann"), self.register("Bob")
+        self.link(self.ann, self.GAME, "1", "AnnOut")
+        self.link(self.bob, self.GAME, "2", "BobOut")
+        self.link(self.ann, "nhl17", "17", "Ann17")
+        self.link(self.bob, "nhl17", "18", "Bob17")
+        self.befriend(self.ann, self.bob)
+
+    def server(self, game, data, now=NOW, expect=200, key=None):
+        return super().server(game, data, now, expect, key or {**KEYS, self.GAME: "outside-key"}[game])
+
+    def report(self, *accounts):
+        self.server(self.GAME, {"op": "status", "players": [{"account": a, "version": "1.60"} for a in accounts]})
+
+    def test_own_servers_are_exactly_ours(self):
+        self.assertEqual(service.OWN_SERVERS, ("nhl17", "nhl20", "nhl27"))
+
+    def test_state_says_only_linked(self):
+        self.player(self.bob, {"op": "send", "peer": self.ann["id"], "text": "private hello", "nonce": "abcdefgh1"})
+        self.assertEqual(self.act(self.ann, self.GAME, {"op": "state"}), {"linked": True})
+        for extra in ({"peer": self.bob["id"]}, {"after": 0}, {"room": 1}, {"customInvites": True}):
+            self.act(self.ann, self.GAME, {"op": "state", **extra}, expect=400)
+        answer = self.server(self.GAME, {"op": "act", "account": "77", "request": {"op": "state"}}, expect=404)
+        self.assertEqual((answer["notLinked"], answer["account"]), (True, "77"))
+
+    def test_every_other_operation_is_refused(self):
+        peer = {"peer": self.bob["id"]}
+        requests = {"send": {**peer, "text": "as Ann", "nonce": "abcdefgh1"}, "remove": peer, "block": peer,
+                    "search": {"query": "Bob"}, "players": {}, "chat_settings": {"open": False}}
+        for op in sorted(set(service.SHAPES) - {"state", "challenge"}):
+            self.act(self.ann, self.GAME, {"op": op, **requests.get(op, {})}, expect=403)
+        self.act(self.ann, self.GAME, {"op": "nonsense"}, expect=400)
+        # Nothing happened: still friends, no message, chat still open.
+        state = self.player(self.ann, {"op": "state", "peer": self.bob["id"]})
+        self.assertEqual(([f["id"] for f in state["friends"]], state["messages"], state["self"]["openChat"]),
+                         ([self.bob["id"]], [], True))
+
+    def test_link_cannot_make_friends(self):
+        cat = self.register("Cat")
+        ticket = self.player(cat, {"op": "ticket", "game": self.GAME, "account": "3"})["ticket"]
+        data = {"op": "link", "ticket": ticket, "account": "3", "name": "CatOut"}
+        self.server(self.GAME, {**data, "friends": ["1"]}, expect=403)
+        self.assertEqual(self.player(cat, {"op": "state"})["self"]["links"], [])
+        self.server(self.GAME, {**data, "friends": []})  # the refused try did not use up the ticket
+        self.assertEqual(self.player(cat, {"op": "state"})["friends"], [])
+
+    def test_ticket_layout(self):
+        """Outside servers read the ID from the ticket (ICEHOUSE signs its players in this way): tell them first."""
+        answer = self.player(self.ann, {"op": "ticket", "game": self.GAME, "account": "made-from-the-id"})
+        identity, game, account, expires, nonce, signature = answer["ticket"].split(".")
+        self.assertEqual((identity, game, account, expires),
+                         (self.ann["id"], self.GAME, "made-from-the-id", str(answer["expires"])))
+        self.assertRegex(nonce, "^[0-9a-f]{16}$")
+        self.assertRegex(signature, "^[0-9a-f]{64}$")
+
+    def test_status_and_place_reach_friends(self):
+        self.report("1")
+        self.act(self.ann, self.GAME, {"op": "state", "where": {"place": "menu", "label": "Main menu"}})
+        self.act(self.ann, self.GAME, {"op": "state", "where": {"place": "NOT VALID"}}, expect=400)
+        friend = self.act(self.bob, "nhl17", {"op": "state"})["friends"][0]
+        self.assertEqual((friend["game"], friend["gameName"], friend["where"]["label"]),
+                         (self.GAME, "AnnOut", "Main menu"))
+
+    def test_invite_from_the_game_answered_on_the_pc(self):
+        invite = {"op": "challenge", "peer": self.bob["id"], "mode": "versus"}
+        self.act(self.ann, self.GAME, invite, expect=409)  # not in the game
+        self.report("1", "2")
+        challenge = self.act(self.ann, self.GAME, invite)["id"]
+        self.act(self.bob, self.GAME, {"op": "challenge_respond", "id": challenge, "accept": True}, expect=403)
+        self.assertEqual(self.player(self.bob, {"op": "state"})["challenges"][0]["id"], challenge)
+        self.player(self.bob, {"op": "challenge_respond", "id": challenge, "accept": True})
+        self.assertEqual(self.server("nhl17", {"op": "challenges"})["challenges"], [])
+        self.assertEqual(self.server(self.GAME, {"op": "challenges"})["challenges"],
+                         [{"id": challenge, "sender": "1", "recipient": "2", "version": "1.60", "mode": "versus"}])
+        self.server(self.GAME, {"op": "challenge_matched", "id": challenge})
+        self.assertEqual(self.server(self.GAME, {"op": "challenges"})["challenges"], [])
+
+    def test_chat_with_other_games_from_the_pc(self):
+        self.player(self.ann, {"op": "send", "peer": self.bob["id"], "text": "from outside", "nonce": "abcdefgh1"})
+        self.act(self.bob, "nhl17", {"op": "send", "peer": self.ann["id"], "text": "from NHL 17", "nonce": "abcdefgh2"})
+        for messages in (self.player(self.ann, {"op": "state", "peer": self.bob["id"]})["messages"],
+                         self.act(self.bob, "nhl17", {"op": "state", "peer": self.ann["id"]})["messages"]):
+            self.assertEqual([m["text"] for m in messages], ["from outside", "from NHL 17"])
 
 
 class PasswordTests(Harness):

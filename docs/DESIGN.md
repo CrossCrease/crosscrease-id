@@ -59,6 +59,10 @@ connections on the game servers. One protocol then serves every client.
   out.
 - **Game servers are trusted for their own game only.** A server key can act for IDs linked to that game's
   accounts. It cannot get tickets, change passwords or sign PCs out.
+- **Outside game servers get less.** The key of a server that CrossCrease does not run (any game not in
+  `OWN_SERVERS`) links accounts, reports status and handles match invites. Friends, chat, player lists and
+  settings are refused, because they belong to the whole ID and not to one game. The player's PC asks for them
+  directly.
 - **PC secrets are stored as they are**, because checking an HMAC needs the key. Protect the database like a
   password file.
 - **Request bodies are never logged**, because they hold signatures, names and messages.

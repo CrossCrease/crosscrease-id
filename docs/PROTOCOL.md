@@ -182,6 +182,26 @@ the game yet is shown with their CrossCrease name. It never contains the CrossCr
 Match has mode `versus` with `custom: true`. A 2v2 has `otp` or `dropin` with two `teams` instead, captain
 first: reserve those accounts at once, and start only when both teams have two players.
 
+### Outside game servers
+
+A server that CrossCrease does not run has a limited key. `status`, `challenges` and `challenge_matched` work as
+above, for its own game. The rest is limited:
+
+| `op` | Limit |
+| --- | --- |
+| `link` | `friends` is refused with 403 |
+| `act` with `state` | only the optional field `where`; answers `{"linked": true}`, or 404 `notLinked` |
+| `act` with `challenge` | `peer` and `mode`; as always, both players must be in the game |
+| `act` with any other operation | refused with 403 |
+
+A ticket is `id.game.account.expires.nonce.signature`. A server that makes its account from the CrossCrease ID must
+take the ID from the ticket, never from the launcher, send its own result as `account` in `link`, and trust it only
+after `link` has answered 200.
+
+For friends, chat, search, settings and answering invites, the game or its launcher sends the player operation
+itself, signed with the PC's secret. The answers are the same as for the CrossCrease launcher. To send an invite,
+get the friend's id from the direct `state` and pass it to the game server.
+
 ## Hardware reports
 
 The launcher can send the processor model, graphics card model and installed memory, only if the player
