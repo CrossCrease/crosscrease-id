@@ -2,7 +2,7 @@
 
 The account and friends service behind **CrossCreaseNet**, the friends network of the
 [CrossCrease](https://github.com/CrossCrease) games. It gives each player one CrossCrease ID that works
-in every supported game: NHL 17, NHL 20 and NHL 27.
+in every supported game: NHL 17, NHL 20, NHL 24 and NHL 27.
 
 It is a small HTTP service written in Python, with an SQLite database and one third-party package
 (`bcrypt`). It runs at `https://net.crosscrease.com/v1`.
