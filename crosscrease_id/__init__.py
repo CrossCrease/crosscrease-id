@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 CrossCrease (https://github.com/CrossCrease). Additional terms: see NOTICE.
+"""CrossCrease ID, friends and status service."""

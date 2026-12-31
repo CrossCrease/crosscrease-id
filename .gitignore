@@ -1,0 +1,6 @@
+# Secrets and player data: never in the repository
+/config/
+/data/
+__pycache__/
+*.pyc
+*.log
