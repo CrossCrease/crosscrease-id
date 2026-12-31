@@ -4,6 +4,7 @@ Changes to the CrossCrease ID service. Semantic versioning; the version is in `V
 
 ## Unreleased
 
+- NHL 24 is a supported game, with one Online Versus mode (`versus`). Its server needs a key: `add-server nhl24`. Test: `test_nhl24`.
 - The project now has a license: GNU AGPL, version 3 or later, with credit terms in `NOTICE`.
 - Shorter README. The protocol is in `docs/PROTOCOL.md` and the design in `docs/DESIGN.md`; old planning notes are gone.
 

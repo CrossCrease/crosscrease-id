@@ -136,6 +136,7 @@ Both players must be in the same game and version, and the other player must not
 | --- | --- |
 | `nhl17` | `versus`, `custom`, `otp`, `dropin`, `otp2`, `dropin2` |
 | `nhl20` | `competitive`, `casual`, `unranked` |
+| `nhl24` | `versus` |
 | `nhl27` | `competitive`, `casual` |
 
 A challenge waits 2 minutes for an answer. After it is accepted, the players have 15 minutes to start.

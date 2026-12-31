@@ -73,16 +73,17 @@ NEW_INVITES_PER_HOUR = 20          # players who are not friends one ID may invi
 DECLINED_WAIT = 600                # a player who is not a friend and declined is not asked again this soon
 MAX_OTHER_CHATS = 20               # chats with players who are not friends listed in "state"
 MAX_STATUS_PLAYERS = 5000
-GAMES = ("nhl17", "nhl20", "nhl27")
+GAMES = ("nhl17", "nhl20", "nhl24", "nhl27")
 # Online Versus challenge modes per game (the panel offers these).
-MODES = {"nhl17": ("versus",), "nhl20": ("competitive", "casual", "unranked"), "nhl27": ("competitive", "casual")}
+MODES = {"nhl17": ("versus",), "nhl20": ("competitive", "casual", "unranked"), "nhl24": ("versus",),
+         "nhl27": ("competitive", "casual")}
 FOUR_PLAYER_MODES = {"otp2": "otp", "dropin2": "dropin"}
 # Game versions whose servers offer team invites (game servers write "01.08", older ones "1.08").
 TEAM_INVITE_VERSIONS = ("1.00", "01.00", "1.08", "01.08")
 DIRECT_TEAM_MODES = {"nhl17": ("otp", "dropin", *FOUR_PLAYER_MODES)}
 # What a player can be looking for, per game. CHEL / EASHL join a game's list once the game server can
 # pair them; until then only Online Versus, which accepted challenges pair.
-ACTIVITIES = {"nhl17": ("versus",), "nhl20": ("versus",), "nhl27": ("versus",)}
+ACTIVITIES = {"nhl17": ("versus",), "nhl20": ("versus",), "nhl24": ("versus",), "nhl27": ("versus",)}
 STATUSES = ("online", "versus", "searching", "match", "chel")
 OPEN_CHALLENGE = ("pending", "accepted")
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9_-]{2,15}")

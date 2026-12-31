@@ -10,7 +10,7 @@ from crosscrease_id.service import (CHALLENGE_PENDING_TTL, LAUNCHER_TTL, PLAYERS
                                     sign_envelope)
 
 NOW = 1_800_000_000
-KEYS = {"nhl17": "k17", "nhl20": "k20", "nhl27": "k27"}
+KEYS = {"nhl17": "k17", "nhl20": "k20", "nhl24": "k24", "nhl27": "k27"}
 
 
 class Harness(unittest.TestCase):
@@ -565,6 +565,21 @@ class Challenges(Harness):
         self.server("nhl20", {"op": "status", "players": [
             {"account": "1", "version": "1.00", "status": "searching", "mode": "unranked"}]})
         self.act(self.ann, "nhl20", {"op": "challenge", "peer": self.bob["id"], "mode": "shootout"}, expect=400)
+
+    def test_nhl24(self):
+        self.link(self.ann, "nhl24", "241", "AnnIce")
+        self.link(self.bob, "nhl24", "242", "BobIce")
+        self.server("nhl24", {"op": "status", "players": [
+            {"account": "241", "version": "1.00"}, {"account": "242", "version": "1.00"}]})
+        friend = self.act(self.ann, "nhl24", {"op": "state"})["friends"][0]
+        self.assertEqual((friend["game"], friend["gameName"]), ("nhl24", "BobIce"))
+        self.assertIn({"game": "nhl24", "activities": ["versus"], "modes": ["versus"]},
+                      self.player(self.ann, {"op": "state"})["lookGames"])
+        self.act(self.ann, "nhl24", {"op": "challenge", "peer": self.bob["id"], "mode": "casual"}, expect=400)
+        challenge = self.act(self.ann, "nhl24", {"op": "challenge", "peer": self.bob["id"], "mode": "versus"})["id"]
+        self.act(self.bob, "nhl24", {"op": "challenge_respond", "id": challenge, "accept": True})
+        self.assertEqual(self.server("nhl24", {"op": "challenges"})["challenges"],
+                         [{"id": challenge, "sender": "241", "recipient": "242", "version": "1.00", "mode": "versus"}])
 
     def test_challenge_flow(self):
         self.report()
