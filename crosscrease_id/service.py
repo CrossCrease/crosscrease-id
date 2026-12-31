@@ -73,9 +73,9 @@ NEW_INVITES_PER_HOUR = 20          # players who are not friends one ID may invi
 DECLINED_WAIT = 600                # a player who is not a friend and declined is not asked again this soon
 MAX_OTHER_CHATS = 20               # chats with players who are not friends listed in "state"
 MAX_STATUS_PLAYERS = 5000
-GAMES = ("nhl17", "nhl20", "nhl24", "nhl27")
+GAMES = ("nhl17", "nhl20", "nhl24-icehouse", "nhl27")
 # Online Versus challenge modes per game (the panel offers these).
-MODES = {"nhl17": ("versus",), "nhl20": ("competitive", "casual", "unranked"), "nhl24": ("versus",),
+MODES = {"nhl17": ("versus",), "nhl20": ("competitive", "casual", "unranked"), "nhl24-icehouse": ("versus",),
          "nhl27": ("competitive", "casual")}
 FOUR_PLAYER_MODES = {"otp2": "otp", "dropin2": "dropin"}
 # Game versions whose servers offer team invites (game servers write "01.08", older ones "1.08").

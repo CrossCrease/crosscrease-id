@@ -5,7 +5,7 @@ Changes to the CrossCrease ID service. Semantic versioning; the version is in `V
 ## Unreleased
 
 - NHL 24 (the ICEHOUSE server) can link accounts, use friends and chat, and send Online Versus challenges (`versus`). Its
-  server needs a key: `add-server nhl24`. "Looking for a match" stays off for NHL 24 until that server pairs accepted
+  server needs a key: `add-server nhl24-icehouse`. "Looking for a match" stays off for NHL 24 until that server pairs accepted
   challenges. Test: `test_nhl24`.
 - The project now has a license: GNU AGPL, version 3 or later, with credit terms in `NOTICE`.
 - Shorter README. The protocol is in `docs/PROTOCOL.md` and the design in `docs/DESIGN.md`; old planning notes are gone.
