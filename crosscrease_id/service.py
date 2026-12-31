@@ -82,8 +82,9 @@ FOUR_PLAYER_MODES = {"otp2": "otp", "dropin2": "dropin"}
 TEAM_INVITE_VERSIONS = ("1.00", "01.00", "1.08", "01.08")
 DIRECT_TEAM_MODES = {"nhl17": ("otp", "dropin", *FOUR_PLAYER_MODES)}
 # What a player can be looking for, per game. CHEL / EASHL join a game's list once the game server can
-# pair them; until then only Online Versus, which accepted challenges pair.
-ACTIVITIES = {"nhl17": ("versus",), "nhl20": ("versus",), "nhl24": ("versus",), "nhl27": ("versus",)}
+# pair them; until then only Online Versus, which accepted challenges pair. NHL 24 joins once its server
+# reports status and pairs accepted challenges; without that an answered post would never become a match.
+ACTIVITIES = {"nhl17": ("versus",), "nhl20": ("versus",), "nhl27": ("versus",)}
 STATUSES = ("online", "versus", "searching", "match", "chel")
 OPEN_CHALLENGE = ("pending", "accepted")
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9_-]{2,15}")
@@ -893,7 +894,7 @@ class Service:
             activity = data.get("activity", "versus")
             modes = data.get("modes", [])
             public = data.get("public", True)
-            if (activity not in ACTIVITIES[look_game] or not isinstance(modes, list) or type(public) is not bool
+            if (activity not in ACTIVITIES.get(look_game, ()) or not isinstance(modes, list) or type(public) is not bool
                     or len(modes) > len(MODES[look_game]) or any(m not in MODES[look_game] for m in modes)):
                 raise Invalid()
             args.update(game=look_game, activity=activity, modes=sorted(set(modes)), note=_note(data.get("note")),

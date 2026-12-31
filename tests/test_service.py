@@ -573,8 +573,10 @@ class Challenges(Harness):
             {"account": "241", "version": "1.00"}, {"account": "242", "version": "1.00"}]})
         friend = self.act(self.ann, "nhl24", {"op": "state"})["friends"][0]
         self.assertEqual((friend["game"], friend["gameName"]), ("nhl24", "BobIce"))
-        self.assertIn({"game": "nhl24", "activities": ["versus"], "modes": ["versus"]},
-                      self.player(self.ann, {"op": "state"})["lookGames"])
+        # No match posts until the NHL 24 server can pair the players who answer them.
+        self.assertNotIn("nhl24", [g["game"] for g in self.player(self.ann, {"op": "state"})["lookGames"]])
+        self.player(self.ann, {"op": "look", "game": "nhl24"}, expect=400)
+        self.act(self.ann, "nhl24", {"op": "look"}, expect=400)
         self.act(self.ann, "nhl24", {"op": "challenge", "peer": self.bob["id"], "mode": "casual"}, expect=400)
         challenge = self.act(self.ann, "nhl24", {"op": "challenge", "peer": self.bob["id"], "mode": "versus"})["id"]
         self.act(self.bob, "nhl24", {"op": "challenge_respond", "id": challenge, "accept": True})

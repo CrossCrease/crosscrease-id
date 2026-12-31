@@ -153,6 +153,7 @@ with `challenge_respond`. If anyone declines, cancels or lets it expire, the who
 
 ### Looking for a match
 
+- Posts work for NHL 17, NHL 20 and NHL 27. NHL 24 follows once its server pairs accepted challenges.
 - `look` starts or renews the player's one post: `game`, `modes` (empty means any), `note` (48 characters),
   `version`, `activity` (only `versus` for now) and `public` (show it on crosscrease.com, on by default).
 - A post ends 30 minutes after its last renewal, when its player starts a match, after 2 minutes offline, or
