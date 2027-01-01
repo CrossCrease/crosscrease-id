@@ -11,7 +11,7 @@ from crosscrease_id.service import (CHALLENGE_PENDING_TTL, LAUNCHER_TTL, PLAYERS
                                     sign_envelope)
 
 NOW = 1_800_000_000
-KEYS = {"nhl17": "k17", "nhl20": "k20", "nhl24-icehouse": "k24", "nhl27": "k27"}
+KEYS = {"nhl17": "k17", "nhl19-overtime": "k19", "nhl20": "k20", "nhl24-icehouse": "k24", "nhl27": "k27"}
 
 
 class Harness(unittest.TestCase):
@@ -566,6 +566,23 @@ class Challenges(Harness):
         self.server("nhl20", {"op": "status", "players": [
             {"account": "1", "version": "1.00", "status": "searching", "mode": "unranked"}]})
         self.act(self.ann, "nhl20", {"op": "challenge", "peer": self.bob["id"], "mode": "shootout"}, expect=400)
+
+    def test_nhl19(self):
+        self.link(self.ann, "nhl19-overtime", "191", "AnnOT")
+        self.link(self.bob, "nhl19-overtime", "192", "BobOT")
+        self.server("nhl19-overtime", {"op": "status", "players": [
+            {"account": "191", "version": "1.60"}, {"account": "192", "version": "1.60"}]})
+        # An outside server with a limited key, as NHL 24.
+        self.assertEqual(self.act(self.ann, "nhl19-overtime", {"op": "state"}), {"linked": True})
+        friend = self.player(self.ann, {"op": "state"})["friends"][0]
+        self.assertEqual((friend["game"], friend["gameName"]), ("nhl19-overtime", "BobOT"))
+        # No match posts until the NHL 19 server can pair the players who answer them.
+        self.player(self.ann, {"op": "look", "game": "nhl19-overtime"}, expect=400)
+        self.act(self.ann, "nhl19-overtime", {"op": "challenge", "peer": self.bob["id"], "mode": "casual"}, expect=400)
+        challenge = self.act(self.ann, "nhl19-overtime", {"op": "challenge", "peer": self.bob["id"], "mode": "versus"})["id"]
+        self.player(self.bob, {"op": "challenge_respond", "id": challenge, "accept": True})
+        self.assertEqual(self.server("nhl19-overtime", {"op": "challenges"})["challenges"],
+                         [{"id": challenge, "sender": "191", "recipient": "192", "version": "1.60", "mode": "versus"}])
 
     def test_nhl24(self):
         self.link(self.ann, "nhl24-icehouse", "241", "AnnIce")
