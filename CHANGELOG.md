@@ -4,6 +4,9 @@ Changes to the CrossCrease ID service. Semantic versioning; the version is in `V
 
 ## Unreleased
 
+- NHL 19 players on the Overtime server can link their account, use friends and chat, and send Online Versus challenges
+  (`versus`). The game id is `nhl19-overtime`. Its server gets a limited key: `add-server nhl19-overtime`. "Looking for a
+  match" stays off for NHL 19 until that server pairs accepted challenges. Test: `test_nhl19`.
 - NHL 24 players on the ICEHOUSE server can link their account, use friends and chat, and send Online Versus challenges
   (`versus`). The game id is `nhl24-icehouse`. Its server gets a limited key (see below): `add-server nhl24-icehouse`.
   "Looking for a match" stays off for NHL 24 until that server pairs accepted

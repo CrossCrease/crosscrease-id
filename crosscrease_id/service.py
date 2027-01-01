@@ -73,7 +73,7 @@ NEW_INVITES_PER_HOUR = 20          # players who are not friends one ID may invi
 DECLINED_WAIT = 600                # a player who is not a friend and declined is not asked again this soon
 MAX_OTHER_CHATS = 20               # chats with players who are not friends listed in "state"
 MAX_STATUS_PLAYERS = 5000
-GAMES = ("nhl17", "nhl20", "nhl24-icehouse", "nhl27")
+GAMES = ("nhl17", "nhl19-overtime", "nhl20", "nhl24-icehouse", "nhl27")
 # Games whose server CrossCrease runs itself: their panels send every friends request through the server.
 # Any other game in GAMES has an outside server, whose key is limited (see OUTSIDE_ACT). A new game is
 # limited until it is added here.
@@ -82,15 +82,15 @@ OWN_SERVERS = ("nhl17", "nhl20", "nhl27")
 # settings go straight from the player's PC to this service, signed with that PC's secret.
 OUTSIDE_ACT = {"state": {"where"}, "challenge": {"peer", "mode"}}
 # Online Versus challenge modes per game (the panel offers these).
-MODES = {"nhl17": ("versus",), "nhl20": ("competitive", "casual", "unranked"), "nhl24-icehouse": ("versus",),
-         "nhl27": ("competitive", "casual")}
+MODES = {"nhl17": ("versus",), "nhl19-overtime": ("versus",), "nhl20": ("competitive", "casual", "unranked"),
+         "nhl24-icehouse": ("versus",), "nhl27": ("competitive", "casual")}
 FOUR_PLAYER_MODES = {"otp2": "otp", "dropin2": "dropin"}
 # Game versions whose servers offer team invites (game servers write "01.08", older ones "1.08").
 TEAM_INVITE_VERSIONS = ("1.00", "01.00", "1.08", "01.08")
 DIRECT_TEAM_MODES = {"nhl17": ("otp", "dropin", *FOUR_PLAYER_MODES)}
 # What a player can be looking for, per game. CHEL / EASHL join a game's list once the game server can
-# pair them; until then only Online Versus, which accepted challenges pair. NHL 24 joins once its server
-# reports status and pairs accepted challenges; without that an answered post would never become a match.
+# pair them; until then only Online Versus, which accepted challenges pair. NHL 19 and NHL 24 join once their
+# servers report status and pair accepted challenges; without that an answered post would never become a match.
 ACTIVITIES = {"nhl17": ("versus",), "nhl20": ("versus",), "nhl27": ("versus",)}
 STATUSES = ("online", "versus", "searching", "match", "chel")
 OPEN_CHALLENGE = ("pending", "accepted")
